@@ -20,7 +20,12 @@ a consumer, and an entry without it is invisible in that report.
 
 ## Unreleased
 
-(no entries yet)
+**First flow: `ship-task`** (`content/flows/ship-task/FLOW.md` →
+`.rasa/flows/domain-code/`). audit → plan (`/task`) → develop → build → test
+→ pr (`/open-pr`) → review (`/peer-review`, a person approves) → merge →
+deploy (`/deploy`, optional). This is the order galt crews enforce, written as
+data. It runs with `/flow ship-task` and is enforced by `rasa flow` from
+`rasa.core` 0.4.0+. Without `rasa.core` installed, the file sits inert.
 
 ---
 
