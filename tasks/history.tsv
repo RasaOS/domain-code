@@ -115,3 +115,4 @@ date	id	from	to	actor	note
 2026-12-11	TASK-078	-	backlog	claude	asked for: a template on every wrangle output, and a wrangle that leaves the project ready to develop in
 2026-12-11	TASK-079	-	triage	claude	found during TASK-078: wrangle's dependency doc has no reader in task expansion
 2026-12-11	TASK-078	backlog	active	claude	templates + SKILL.md drafted on task/TASK-078-wrangle-templates
+2026-12-11	TASK-078	active	review	claude	PR opening next; check-manifest OK, lint unchanged, invocations unchanged, init smoke 19 templates, trial fill 0 leftovers
