@@ -214,7 +214,18 @@ are executed from `kernel/` in their own sessions.
 - TASK-053 — **Cross-repo.** Ship canon L-011's three budget breakers at the gateway
 - TASK-054 — Turn and cost ceiling enforced at the `Stop` hook seam that `git-guard` and `task-enforce` already install (this repo)
 
+
+## Phase P10 — Skill depth
+
+Outside the P1–P9 program. Work that deepens what an individual skill
+does for the project it is installed in — better structure, better
+output, fewer gaps a session has to fill by guessing — without changing
+the fleet-scale shape the program is building. Each task names the one
+skill it deepens.
+
 ---
 
 *(Use `/task` to file and graduate tasks; use `/plan` to think through
 new phases.)*
+
+- TASK-078 — wrangle: a template for every output, a platform and conventions profile, and a Ready phase that fills the project's setup files
