@@ -1,6 +1,6 @@
 ---
 name: wrangle
-description: Teach this domain the codebase it is sitting in, then get the project ready to develop in. Three phases, each gated. Phase 1 (Learn) is a read-only audit that fills a shipped template for every area — platform and languages, conventions and naming schemes (counted, not guessed), layout, startup, architecture, data model and layer, UI, infrastructure, auth, integrations, tests, build/deploy, dependencies with doc URLs, smells — into `docs/wrangle/`, and compresses them into `.claude/context/project-map.md`, which every later session loads on start. Phase 2 (Ready) fills the project's setup files from those findings — CLAUDE.md placeholders, runtime and cloud stamps, bookmarks, deployment identity, environments — each with consent, then runs the dev loop (install, build, test, lint, run) and records a READY / NOT READY verdict in `docs/wrangle/readiness.md`. Phase 3 (Tidy) proposes low-risk cleanups and can file them into `tasks/triage/`. Nothing outside `docs/wrangle/` and `.claude/context/` is written without explicit consent. Triggered when the user wants to "wrangle", "tame", "make sense of", "learn", "set up" or "clean up" an existing codebase — e.g. "/wrangle", "wrangle this repo", "I just inherited this, help me understand it", "learn this codebase", "get this repo ready to develop in", "let's tame this codebase".
+description: Teach this domain the codebase it is sitting in, then get the project ready to develop in. Three phases, each gated. Phase 1 (Learn) is a read-only audit that fills a shipped template for every area — platform and languages, conventions and naming schemes (counted, not guessed), layout, startup, architecture, data model and layer, UI, infrastructure, auth, integrations, tests, build/deploy, dependencies with doc URLs, smells — into `docs/wrangle/`, and compresses them into `.claude/context/project-map.md`, which every later session loads on start. Phase 2 (Ready) fills the project's setup files from those findings — CLAUDE.md placeholders, runtime and cloud stamps, bookmarks, deployment identity, environments — each with consent, then runs the dev loop (install, build, test, lint, run) and records a READY / NOT READY verdict in `docs/wrangle/readiness.md`. Phase 3 (Tidy) proposes low-risk cleanups and can file them into `tasks/triage/`. Nothing outside `docs/wrangle/` and `.claude/context/` is written without explicit consent. Each writing step lands what it wrote through `land.sh auto`: the docs merge themselves, `CLAUDE.md`, `.claude/` and source go up as a PR this skill never merges. Triggered when the user wants to "wrangle", "tame", "make sense of", "learn", "set up" or "clean up" an existing codebase — e.g. "/wrangle", "wrangle this repo", "I just inherited this, help me understand it", "learn this codebase", "get this repo ready to develop in", "let's tame this codebase".
 ---
 
 # /wrangle — Learn the codebase, then make it ready
@@ -19,6 +19,9 @@ Three phases, in order, with a hard gate between each:
 | **1 — Learn** | Read-only audit; fills one template per area | `docs/wrangle/`, `.claude/context/project-map.md` | the user ran `/wrangle` |
 | **2 — Ready** | Fills setup files; runs the dev loop | the setup files the user approves, `docs/wrangle/readiness.md` | the user says go after Learn |
 | **3 — Tidy** | Proposes cleanups; files them on request | nothing — unless the user picks items or says "file them" | the user asks |
+
+Every writing step ends by landing exactly the files it wrote (see
+**Landing** below).
 
 Per CLAUDE.md ethos: blunt resonant honesty, calibrated confidence, no
 narratives. If something is unclear after reading, say so — don't guess to
@@ -104,8 +107,33 @@ the check's result in the chat response.
   Adjacent observations go in `README.md`, not in the body.
 - **No narratives, no soft no's, no soft yes's.** "This is mostly fine,
   but…" is banned. Either it's fine or it isn't.
-- **Never auto-commit.** Everything lands in the working tree, uncommitted.
-  The user reviews and commits.
+- **Land what you wrote; never commit it by hand.** See **Landing**.
+
+## Landing
+
+Each writing step — Learn, Ready, filing the plan, applying Tier 1 — ends
+with one call naming every file that step wrote or moved, and nothing else:
+
+```bash
+bash .claude/skills/land/land.sh auto --skill wrangle --title "<step>: <summary>" -- <every file written>
+```
+
+`auto` splits them by class (`land.sh classify <path>` shows why):
+
+- **Docs class — lands by itself**, a PR from the latest trunk that merges
+  after CI: `docs/wrangle/**` (archive moves under `docs/wrangle/archive/`
+  included), `docs/glossary.md`, `tasks/triage/*`, `tasks/history.tsv`.
+- **Code class — a PR this skill never merges**: `CLAUDE.md`, everything
+  under `.claude/` (`project-map.md` and every Ready setup file), and any
+  source file. That PR is where the user reviews them.
+
+Exit 4 (no `gh`): finish with the session's GitHub tooling per
+`land/SKILL.md` "Without `gh`". Exits 5/6/7: report, never retry blindly.
+As a step of `/mission`, `/self-heal` or `/self-improve`, skip landing: the
+orchestrator's branch and PR carry the files. Every chat response that
+follows a writing step carries its landing lines: `Landed: PR #N merged`,
+`PR: #N open, never merged by this skill`, or `Not landed: exit N —
+<message>`.
 
 ## Phase 0 — Preflight
 
@@ -166,7 +194,15 @@ everything after them.
    in the file: it is what makes every later session's code match this
    repo.
 
-Then run the completeness check.
+Then run the completeness check, and land (see **Landing**) every file
+Learn wrote, plus both paths of anything it archived:
+
+```bash
+bash .claude/skills/land/land.sh auto --skill wrangle --title "Learn: <scope>" -- docs/wrangle/<each file> .claude/context/project-map.md
+```
+
+The deep docs land by themselves; `project-map.md` goes up as a PR this
+skill never merges.
 
 ### Mid-audit stops
 
@@ -191,8 +227,12 @@ Short. The docs are the artifact.
 
 **Wrote:** <N> docs under [`docs/wrangle/`](docs/wrangle/README.md) and
 [`.claude/context/project-map.md`](.claude/context/project-map.md), which
-every session now loads on start. Completeness check: <clean | N hits, all
-quoted snippets>.
+every session loads on start once its PR merges. Completeness check:
+<clean | N hits, all quoted snippets>.
+
+**Landing:**
+- Landed: PR #N merged — `docs/wrangle/`
+- PR: #N open, never merged by this skill — `project-map.md`
 
 **The three things most worth knowing:**
 1. <terse, specific, cited>
@@ -264,8 +304,19 @@ writes artifacts; tests may need services running):
    not running, wrong toolchain version), name the fix and the skill that
    does it. Anything else goes to Tidy.
 
-Then set the verdict by the rule in the readiness template, and run the
-completeness check again.
+Then set the verdict by the rule in the readiness template, run the
+completeness check again, and land every file Ready wrote — the approved
+setup files, `readiness.md`, and the `01-platform.md` / `project-map.md`
+updates:
+
+```bash
+bash .claude/skills/land/land.sh auto --skill wrangle --title "Ready: <verdict>" -- docs/wrangle/readiness.md docs/wrangle/01-platform.md .claude/context/project-map.md <each setup file written>
+```
+
+`readiness.md` and `01-platform.md` land by themselves. `CLAUDE.md` and
+everything under `.claude/` go up as one PR this skill never merges — the
+user reviews the setup there, which is the point: per-file consent decided
+what was written, the PR decides what is kept.
 
 ### Ready chat response
 
@@ -279,6 +330,10 @@ lint <✓|✗|n/a> · run <✓|✗|n/a>
 
 **Setup files:** <N filled> · <N created> · <N routed> · <N declined> ·
 <N todo> — [`docs/wrangle/readiness.md`](docs/wrangle/readiness.md)
+
+**Landing:**
+- Landed: PR #N merged — `readiness.md`, `01-platform.md`
+- PR: #N open, never merged by this skill — the setup files
 
 **Still needs you:**
 1. <item — and the command, e.g. `/secrets`>
@@ -359,8 +414,8 @@ Name it and I'll take a look.
 ---
 
 **To act on Tier 1**: tell me which items (e.g. "all of them", "items 1, 3,
-5"). I'll apply them to the working tree, uncommitted, so you can review
-with `git diff` and commit when ready.
+5"). I'll apply them and open a PR I never merge, so you review the diff
+there.
 
 **To go deeper on Tier 2**: name the item and I'll route it through
 `/audit` or `/plan`.
@@ -377,7 +432,10 @@ cannot be picked up by `/auto-task`, it does not appear in `/backlog`, and
 it is gone when the session ends. Filing executes nothing. It converts
 "here is what I found" into "here is what someone could do".
 
-1. **Use the allocator, never hand-written ids.** Per item:
+1. **Use the allocator, never hand-written ids.** Run
+   `bash .claude/skills/land/land.sh sync` first: ids come from the local
+   ledger, and a stale one hands out an id the trunk already used. Then,
+   per item:
 
    ```bash
    .claude/bin/task new --type upkeep --by <who> "<the item's short claim>"    # Tier 1
@@ -404,16 +462,30 @@ it is gone when the session ends. Filing executes nothing. It converts
 4. **Tier 3 is NOT filed.** Those are decisions, not work. A question filed
    as a task looks like something an agent can close, and it is not.
 
-5. **Report the ids and the count**, so the user can run `/backlog` and see
-   them immediately.
+5. **Land them** (see **Landing**), naming each filed task file plus
+   `tasks/history.tsv` and any ledger file `check-tasks --fix` changed. All
+   docs class, so they land by themselves:
+
+   ```bash
+   bash .claude/skills/land/land.sh auto --skill wrangle --title "File plan: <N> items" -- tasks/triage/<each id>.md tasks/history.tsv
+   ```
+
+6. **Report the ids, the count and the landing line**, so the user can run
+   `/backlog` and see them immediately.
 
 ### Applying Tier 1 items
 
 When (and only when) the user picks specific Tier 1 items:
 
-- Apply them to the working tree. **Do not commit.**
-- Render a short summary: what changed, what was skipped, a one-line
-  suggested commit message.
+- Apply them to the working tree.
+- **Land them as a PR, never a merge.** Source files are code class, so
+  this opens a PR this skill never merges; the user reviews the diff there:
+
+  ```bash
+  bash .claude/skills/land/land.sh auto --skill wrangle --title "Tier 1: <summary>" -- <each file changed>
+  ```
+- Render a short summary: what changed, what was skipped, and the landing
+  line.
 - If a "quick win" turns out to be non-trivial once you start, **stop and
   surface it** — move it to Tier 2. Don't expand scope silently.
 
@@ -451,7 +523,8 @@ When (and only when) the user picks specific Tier 1 items:
 - **Don't fix code in Ready.** A failing command is a finding.
 - **Don't auto-run the next phase, auto-file the plan, or apply Tier 1 en
   masse** without the user saying so.
-- **Don't auto-commit.**
+- **Don't commit or push by hand.** `land.sh auto` lands what each writing
+  step wrote; name only those files.
 - **Don't expand scope unilaterally.** Outside-scope findings go in the
   README's adjacent observations.
 - **Don't replace `/audit` or `/plan`.** Wrangle covers the whole repo at a
@@ -466,7 +539,8 @@ When (and only when) the user picks specific Tier 1 items:
   package; conventions per package where they differ (a section per
   package in `02-conventions.md`). `platform:` in the map is a `+` list.
 - **Prior wrangle exists.** Phase 0 step 2 — update in place, archive, or
-  stop.
+  stop. An archive move is docs class and lands with Learn: name both the
+  old and the new path.
 - **Working tree is dirty.** Warn before writing; offer to stop.
 - **The Element's setup files are missing** (no `.claude/runtimes/`
   templates, no `CLAUDE.md`). Ready says so in `readiness.md` and creates
@@ -491,11 +565,14 @@ When (and only when) the user picks specific Tier 1 items:
 - **After Learn:** `docs/wrangle/` holds a filled file for every area that
   exists, `questions.md` and a README with a coverage row for every area;
   `.claude/context/project-map.md` exists, under 200 lines, with
-  frontmatter. The completeness check is clean. Every later session loads
+  frontmatter. The completeness check is clean. The docs are landed on the
+  trunk; the map is in an open PR this skill never merges. Every later session loads
   the map and writes code that matches the repo's conventions.
 - **After Ready:** every setup target has a status in `readiness.md`;
   approved files are filled; every runnable thing has a runtime stamp; the
-  dev loop has real exit codes; the verdict is stated and the user knows
-  exactly what is left for them.
-- **After Tidy (if run):** a tailored plan in chat; picked Tier 1 items
-  applied, uncommitted; filed items reported by id.
+  dev loop has real exit codes; the verdict is stated; `readiness.md` is
+  landed and the setup files are in an open PR for the user to review. The
+  user knows exactly what is left for them.
+- **After Tidy (if run):** a tailored plan in chat; picked Tier 1 items in
+  an open PR this skill never merges; filed items landed in `tasks/triage/`
+  and reported by id.
