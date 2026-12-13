@@ -120,3 +120,4 @@ date	id	from	to	actor	note
 2026-12-12	TASK-081	-	triage	claude	found during TASK-080: installed beside rasa.core, rasa check warns
 2026-12-12	TASK-082	-	triage	claude	found during TASK-080: rasa check warns 79 skills exist only in .claude/skills
 2026-12-12	TASK-080	backlog	active	claude	five gaps closed on task/TASK-080-flows-galt-crews; test-flows 7/7
+2026-12-12	TASK-080	active	review	claude	PR opening next; test-flows 7/7, all 10 suites green
