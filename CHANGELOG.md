@@ -27,6 +27,34 @@ deploy (`/deploy`, optional). This is the order galt crews enforce, written as
 data. It runs with `/flow ship-task` and is enforced by `rasa flow` from
 `rasa.core` 0.4.0+. Without `rasa.core` installed, the file sits inert.
 
+- **Change (TASK-078):** `/wrangle` now teaches the domain the codebase
+  through a template for every output, then gets the project ready to
+  develop in. New `content/skills/wrangle/templates/` (19 files): one per
+  `docs/wrangle/` area, plus `questions.md`, `README.md`, `project-map.md`
+  and `readiness.md`. Two new areas lead the audit: **`01-platform.md`**
+  (platform, language mix from `git ls-files`, frameworks, toolchain pins,
+  every runnable thing, every dev-loop command and where it came from) and
+  **`02-conventions.md`** (tool-enforced rules, naming schemes for files and
+  identifiers recorded as counts over a stated sample, formatting,
+  organization, idioms, test style, git habits, conflicting schemes dated,
+  and change recipes grounded in real commits). The other areas are
+  renumbered `03`–`15`. Every field resolves to a value, `n/a — why` or
+  `unknown — Q<n>`; a completeness check greps for leftovers. The phases are
+  now **Learn** (read-only; as before, plus the new areas and a
+  `project-map.md` with frontmatter and a "Write code like this" section),
+  **Ready** (new: fills `CLAUDE.md` placeholders, deployment identity,
+  runtime and cloud stamps, bookmarks and environments from the findings,
+  each with consent, routes `.env` values to `/secrets`, env stamps to
+  `/import-env`, the pipeline to `/setup-deploy`; then runs install, build,
+  test, lint and run, and records a READY / READY WITH GAPS / NOT READY
+  verdict in `docs/wrangle/readiness.md`) and **Tidy** (the old Phase 2).
+  Re-runs scope to `git diff <wrangled_at>..HEAD`. Each writing step lands
+  through `land.sh auto` (v0.61.0): `docs/wrangle/` merges itself; `CLAUDE.md`,
+  `project-map.md` and Ready's `.claude/` setup files go up as one PR the skill
+  never merges. Dropped a false claim
+  that `/task`'s Expand reads the dependency doc; wiring that seam is
+  TASK-079.
+
 ---
 
 ## v0.61.0 — 2026-09-29

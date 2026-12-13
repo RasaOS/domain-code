@@ -218,7 +218,7 @@ surface?" without touching the working tree.
 |---|---|
 | `/audit` | Two-part architectural read; saves to `docs/audits/` |
 | `/review` | Senior line-by-line peer review of a given area |
-| `/wrangle` | Tame an unfamiliar codebase; writes durable map under `docs/wrangle/` and `.claude/context/project-map.md` |
+| `/wrangle` | Learn an unfamiliar codebase from a template per area (platform, conventions, architecture, …) into `docs/wrangle/` and `.claude/context/project-map.md`, then fill the project's setup files and prove the dev loop runs |
 | `/status` | Quick "where do things stand right now" snapshot |
 | `/dashboard` | Live HTML project dashboard — production, git state, tasks, PRs, activity, warnings |
 | `/onboard` | Guided onboarding for new contributors |
