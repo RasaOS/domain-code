@@ -35,6 +35,10 @@
   "requires": {
     "elements": [
       {
+        "name": "rasa.core",
+        "version": ">=0.4.0"
+      },
+      {
         "name": "rasa.module.tasks",
         "version": ">=1.0.0"
       },
@@ -107,6 +111,12 @@
         "to": ".rasa/flows/domain-code/",
         "policy": "directory-mirror",
         "note": "Flows (rasa.core 0.4.0+): ship-task. Run with /flow; enforced by .rasa/bin/rasa flow."
+      },
+      {
+        "from": "content/crew/",
+        "to": ".claude/crew/",
+        "policy": "directory-mirror",
+        "note": "galt crew cards, read from the brain layer galt reserves for an Element's install (.claude/crew/{leads,members}/; a repo's own .galt/crew/ outranks them, the role library ranks below). leads/code.md runs galt's software flow through this Element's ledger, done-gate and ship-task flow; members/ (auditor, builder, tester, reviewer) keep the library cards' contracts and add this Element's sources: project-map, docs/wrangle, tasks/, done-gate."
       },
       {
         "from": "content/task-enforcement-rules.md",

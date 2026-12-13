@@ -1,6 +1,6 @@
 ---
 name: peer-review
-description: Peer-review a submitted PR end-to-end and act on the verdict — read the diff, check against the project's task/craft/test rules, decide accept or reject, then post the review and, if accepting, merge the PR. The skill takes action; the verdict is not just a written opinion. Triggered when the user wants a PR reviewed and resolved — e.g. "/peer-review #142", "review and merge PR 88 if it's good", "look at this PR and act on it", "/peer-review https://github.com/.../pull/N".
+description: Peer-review a submitted PR end-to-end and act on the verdict — read the diff, check against the project's task/craft/test rules, decide accept or reject, then post the review and, if accepting, merge the PR — or, with `--verdict-only`, approve and leave the merge to the person or the project's integrator. The skill takes action; the verdict is not just a written opinion. Triggered when the user wants a PR reviewed and resolved — e.g. "/peer-review #142", "review and merge PR 88 if it's good", "look at this PR and act on it", "/peer-review https://github.com/.../pull/N".
 ---
 
 # /peer-review — review and act on a PR
@@ -25,6 +25,14 @@ passes, Z fails because <reason>" is.
   not ask "Should I merge?" — that's the question the user
   already answered by typing the skill name. See
   `git-flow-rules.md` Rule 2 carve-out.
+- **`--verdict-only` withdraws that consent.** `/peer-review <N>
+  --verdict-only` does everything an accept does up to and including
+  the approval — trunk synced in, the task passed inside the PR, CI
+  green on that head — and stops before `gh pr merge`. The merge then
+  belongs to whoever this project says merges: the person, or an
+  integrator (`galt land <repo>#<N>` in a galt fleet). This is the mode
+  the `ship-task` flow's review step runs, because its merge step is
+  a separate, person-approved gate. A reject is unchanged.
 - **The verdict is binary and concrete.** Every review ends in
   *accept* or *reject*. No "looks good with some concerns" — if
   there are concerns that don't block, name them in the approval;
@@ -242,9 +250,12 @@ diff" was satisfied, in the authoring session, by memory of having written it.
      `checks <N> --wait 900` again (at most twice more; still behind
      after that → HELD, report it). Only a fresh `<sha>` merges.
 
-     Then `gh pr review <N> --approve --body "<...>"` and merge with
-     the method the PR's merge manifest names, pinned to the head CI
-     just passed on:
+     Then `gh pr review <N> --approve --body "<...>"`. With
+     `--verdict-only`, stop here: report the approved head `<sha>` and
+     who merges next, and skip steps 8 and 9 (`/release-add` and
+     `/reconcile` pick the merge up once it happens). Otherwise merge
+     with the method the PR's merge manifest names, pinned to the head
+     CI just passed on:
 
      ```bash
      method="$(bash .claude/skills/auto-merge/pr-manifest.sh get method --pr <N> 2>/dev/null || echo squash)"
@@ -322,7 +333,7 @@ One chat message at the end. Shape:
 ## What I did
 
 - Posted review: <accept | request-changes> with body covering <rules>.
-- Merge: <squashed / merged / rebased and deleted branch | blocked by <reason> | N/A — rejected>.
+- Merge: <squashed / merged / rebased and deleted branch | blocked by <reason> | not done — `--verdict-only`, approved at `<sha>`, merge is <the person's | the integrator's> | N/A — rejected>.
 - After merge (manifest `on_merge`): <hold | deploy:<env> — <command> | release:<v> — run /release | no manifest>.
 - `RELEASES.md` (`/release-add`): <Landed: PR #N merged | Not landed: exit N — <message> | already tracked | N/A>.
 
@@ -337,7 +348,9 @@ One chat message at the end. Shape:
 
 - **You want a review without action** → run the checks manually,
   or ask Claude to comment without invoking `/peer-review`. This
-  skill takes action; that's the contract.
+  skill takes action; that's the contract. (`--verdict-only` still
+  acts — it approves or rejects and passes the task — it only leaves
+  the merge to someone else.)
 - **The PR is yours and you want a self-check before pushing** →
   use `/code-review` or `/security-review`. Self-review is a
   different skill from peer-review-with-merge-authority.
@@ -352,6 +365,8 @@ One chat message at the end. Shape:
 ## What "done" looks like
 
 Either: a merged PR, the branch deleted, and a green-verdict
-review report in chat. Or: a PR with `request-changes` posted, a
+review report in chat. Or, with `--verdict-only`: an approved PR,
+the task passed inside it, CI green on the approved head, and a
+report naming who merges next. Or: a PR with `request-changes` posted, a
 numbered list of blocking issues, and a red-verdict report in
 chat. Either way: one report, one action, no ambiguity.
