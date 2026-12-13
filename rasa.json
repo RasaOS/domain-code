@@ -103,6 +103,12 @@
         "note": "Subagent definitions. Each *.md declares a named agent with frontmatter (name, description, tools, model) plus the agent's system prompt. This Element ships three canonical agents: auditor (Read/Glob/Grep/Bash, opus), doc-scanner (Read/Glob/Grep, sonnet), spec-expander (Read/Glob/Grep/Bash, opus). Skills invoke via the Agent tool with subagent_type set to the agent name. Added in v0.13.0."
       },
       {
+        "from": "content/flows/",
+        "to": ".rasa/flows/domain-code/",
+        "policy": "directory-mirror",
+        "note": "Flows (rasa.core 0.4.0+): ship-task. Run with /flow; enforced by .rasa/bin/rasa flow."
+      },
+      {
         "from": "content/task-enforcement-rules.md",
         "to": ".claude/task-enforcement-rules.md",
         "policy": "file-replace",
