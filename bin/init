@@ -4,9 +4,14 @@
 # domain Element template.
 #
 # Usage:
-#   bin/init [target-dir]
+#   bin/init [--with-core <rasa.core checkout>] [target-dir]
 #
 # If [target-dir] is omitted, the current working directory is used.
+#
+# --with-core runs that rasa.core checkout's own bin/init into the target
+# first. rasa.core supplies .rasa/bin/rasa, which runs this Element's flows
+# (.rasa/flows/domain-code/) and enforces their gates. Without it the flows
+# install but nothing can run them; the closing summary says so.
 #
 # This script is the Element-primitive installer per canon
 # ELEMENT_CONTRACT.md §7 (install policies). What gets installed
@@ -27,6 +32,15 @@ set -euo pipefail
 # ---------- Paths + args ----------
 
 ELEMENT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CORE_DIR=""
+if [[ "${1:-}" == "--with-core" ]]; then
+  if [[ -z "${2:-}" ]]; then
+    echo "✗ --with-core needs the path to a rasa.core checkout" >&2
+    exit 2
+  fi
+  CORE_DIR="$2"
+  shift 2
+fi
 TARGET="${1:-$(pwd)}"
 TARGET="$(cd "$TARGET" && pwd)"
 
@@ -34,6 +48,24 @@ if [[ "$TARGET" == "$ELEMENT_DIR" ]]; then
   echo "✗ Refusing to install into the Element's own folder." >&2
   echo "  Per ELEMENT_CONTRACT — Elements don't install into themselves." >&2
   exit 1
+fi
+
+# ---------- rasa.core first, when asked ----------
+# Before this Element's files, so where the two ship the same skill this
+# Element's copy is the one left in .claude/skills/. The greenfield check
+# below reads git history, not files, so core's install cannot tip it.
+if [[ -n "$CORE_DIR" ]]; then
+  CORE_DIR="$(cd "$CORE_DIR" 2>/dev/null && pwd)" || {
+    echo "✗ --with-core: no such directory" >&2; exit 2; }
+  core_name="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('name',''))" \
+    "$CORE_DIR/rasa.json" 2>/dev/null || true)"
+  if [[ "$core_name" != "rasa.core" || ! -f "$CORE_DIR/bin/init" ]]; then
+    echo "✗ --with-core: $CORE_DIR is not a rasa.core checkout (rasa.json name: '${core_name:-none}')" >&2
+    exit 2
+  fi
+  echo "→ rasa.core first: $CORE_DIR"
+  bash "$CORE_DIR/bin/init" "$TARGET"
+  echo ""
 fi
 
 # ---------- Classify the target: greenfield or brownfield ----------
@@ -524,3 +556,10 @@ echo "  Lockfile:  $TARGET/.claude/rasa.lock.json"
 [[ -n "$LEDGER_NOTE" ]] && echo "  Ledger:    $LEDGER_NOTE"
 echo "  Identity:  $TARGET/.claude/rasa-identity.md (+ rasa-deployment.md — fill it in)"
 echo "  Kit stash: $TARGET/kit/$ELEMENT_FOLDER (for /sync + /promote)"
+if [[ -x "$TARGET/.rasa/bin/rasa" ]]; then
+  echo "  Flows:     /flow ship-task — run by $TARGET/.rasa/bin/rasa (rasa.core)"
+else
+  echo "  Flows:     installed to .rasa/flows/domain-code/ but NOT runnable — rasa.core is missing."
+  echo "             Install it: git clone https://github.com/RasaOS/core <dir> && bash <dir>/bin/init \"$TARGET\""
+  echo "             (or re-run this with --with-core <dir>)"
+fi

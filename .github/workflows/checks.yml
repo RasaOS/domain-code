@@ -173,6 +173,14 @@ jobs:
       - name: Landing and the trunk guard
         run: bash bin/test-land
 
+      # ship-task, its galt crew cards and the rasa.core install path, run
+      # end to end against rasa.core pinned to a tag (adopted on purpose).
+      - name: Flows, crew cards and rasa.core (TASK-080)
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth 1 --branch v0.6.0 https://github.com/RasaOS/core.git "$RUNNER_TEMP/core"
+          RASA_CORE_DIR="$RUNNER_TEMP/core" bash bin/test-flows
+
   macos:
     name: runs on stock macOS bash
     runs-on: macos-latest
@@ -282,6 +290,13 @@ jobs:
               're-init destroyed overrides[]: %r' % (d['overrides'],)
           print('✓ overrides preserved across re-init')
           PY
+
+      # bin/init's --with-core path and the flow gates under stock bash 3.2.
+      - name: Flows, crew cards and rasa.core (bash 3.2)
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth 1 --branch v0.6.0 https://github.com/RasaOS/core.git "$RUNNER_TEMP/core"
+          RASA_CORE_DIR="$RUNNER_TEMP/core" /bin/bash bin/test-flows
 
   lint:
     name: platform-drift lint (advisory)

@@ -1,0 +1,188 @@
+#!/usr/bin/env bash
+# bin/test-flows — the ship-task flow, its galt crew cards and the rasa.core
+# install path (TASK-080). Repo tooling: lives in bin/, is not registered in
+# rasa.json, and is never installed into a consumer.
+#
+#   flow-shape     ship-task carries galt's software stages in galt's order
+#                  (understand audit plan spec develop test review deploy),
+#                  every `skill:` it names ships in content/skills/, review
+#                  runs /peer-review --verdict-only, merge needs a person,
+#                  deploy is optional.
+#   verdict-only   /peer-review documents the --verdict-only mode the
+#                  review step relies on.
+#   crew-cards     content/crew/ ships the code lead (flow-default software,
+#                  finish pr) and auditor/builder/tester/reviewer members on
+#                  the stages the role library gives them; headers parse.
+#   manifest       rasa.json mirrors content/crew/ to .claude/crew/ and
+#                  requires rasa.core >= 0.4.0.
+#   init-no-core   bin/init without rasa.core says the flows are not runnable.
+#   init-bad-core  bin/init --with-core <not core> refuses with exit 2.
+#   core-e2e       with RASA_CORE_DIR set to a rasa.core checkout: install
+#                  --with-core, `rasa check` passes, ship-task lists 11 steps,
+#                  and a run refuses out-of-order steps, missing evidence and
+#                  an unapproved merge, then completes. Without the variable
+#                  this case is SKIPPED and says so; it never counts as a pass.
+#
+# Usage:
+#   bin/test-flows
+#   RASA_CORE_DIR=<rasa.core checkout> bin/test-flows
+#
+# Portable on purpose: bash 3.2, POSIX tools, python3. Exit 0 only if every
+# case that ran passed.
+
+set -u
+unset CLAUDECODE
+here="$(cd "$(dirname "$0")" && pwd -P)"
+root="$(cd "$here/.." && pwd -P)"
+pass=0; fail=0; skip=0
+ok()   { pass=$((pass + 1)); echo "  ok    $1"; }
+bad()  { fail=$((fail + 1)); echo "  FAIL  $1: $2"; }
+skp()  { skip=$((skip + 1)); echo "  SKIP  $1: $2"; }
+
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/test-flows.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+
+# ---------------------------------------------------------------- flow-shape
+out="$(python3 - "$root" 2>&1 <<'PY'
+import os, re, sys
+root = sys.argv[1]
+text = open(os.path.join(root, "content/flows/ship-task/FLOW.md")).read()
+steps, cur = [], None
+for line in text.splitlines():
+    m = re.match(r"^### (\d+)\. ([a-z0-9-]+)\s*$", line)
+    if m:
+        cur = {"id": m.group(2), "body": []}; steps.append(cur); continue
+    if cur is not None:
+        cur["body"].append(line)
+def field(s, k):
+    for l in s["body"]:
+        m = re.match(r"^- " + k + r":\s*(.*)$", l)
+        if m: return m.group(1).strip()
+    return None
+ids = [s["id"] for s in steps]
+galt = ["understand", "audit", "plan", "spec", "develop", "test", "review", "deploy"]
+it = iter(ids)
+if not all(g in it for g in galt):
+    print("galt stages not in order: " + " ".join(ids)); sys.exit(1)
+for s in steps:
+    sk = field(s, "skill")
+    if sk and not os.path.isdir(os.path.join(root, "content/skills", sk.lstrip("/"))):
+        print("step %s names %s, which content/skills/ does not ship" % (s["id"], sk)); sys.exit(1)
+    if not field(s, "done when"):
+        print("step %s has no done when" % s["id"]); sys.exit(1)
+by = {s["id"]: s for s in steps}
+if field(by.get("merge", {"body": []}), "approval") != "person":
+    print("merge is not approval: person"); sys.exit(1)
+if "--verdict-only" not in "\n".join(by.get("review", {"body": []})["body"]):
+    print("review does not run /peer-review --verdict-only"); sys.exit(1)
+if field(by.get("deploy", {"body": []}), "optional") != "true":
+    print("deploy is not optional"); sys.exit(1)
+print(" → ".join(ids))
+PY
+)"
+if [ $? -eq 0 ]; then ok "flow-shape ($out)"; else bad flow-shape "$out"; fi
+
+# -------------------------------------------------------------- verdict-only
+pr="$root/content/skills/peer-review/SKILL.md"
+if grep -q -- '--verdict-only` withdraws that consent' "$pr" \
+   && grep -q -- 'With$' "$pr" && grep -q -- '`--verdict-only`, stop here' "$pr"; then
+  ok verdict-only
+else
+  bad verdict-only "peer-review/SKILL.md does not define the --verdict-only stop before gh pr merge"
+fi
+
+# ---------------------------------------------------------------- crew-cards
+out="$(python3 - "$root" 2>&1 <<'PY'
+import os, re, sys
+root = sys.argv[1]
+def header(path):
+    t = open(path).read()
+    m = re.match(r"^---\n(.*?)\n---\n", t, re.S)
+    if not m: raise SystemExit("%s: no header" % path)
+    h = {}
+    for l in m.group(1).splitlines():
+        k, _, v = l.partition(":")
+        h[k.strip()] = v.strip()
+    return h
+lead = header(os.path.join(root, "content/crew/leads/code.md"))
+for k, v in (("flow-default", "software"), ("finish", "pr"), ("standard", "extend")):
+    if lead.get(k) != v: raise SystemExit("lead code: %s is %r, want %r" % (k, lead.get(k), v))
+for t in lead.get("tags", "").split(","):
+    if not re.match(r"^[a-z0-9-]+$", t.strip()): raise SystemExit("lead code: tag %r is not lowercase" % t)
+want = {"auditor": ("false", "audit"), "builder": ("true", "develop"),
+        "tester": ("true", "test"), "reviewer": ("false", "review")}
+for role, (writes, stage) in want.items():
+    h = header(os.path.join(root, "content/crew/members/%s.md" % role))
+    if h.get("writes") != writes or h.get("stages") != stage or not h.get("when"):
+        raise SystemExit("member %s: writes=%r stages=%r when=%r" % (role, h.get("writes"), h.get("stages"), bool(h.get("when"))))
+print("code + " + ", ".join(sorted(want)))
+PY
+)"
+if [ $? -eq 0 ]; then ok "crew-cards ($out)"; else bad crew-cards "$out"; fi
+
+# ------------------------------------------------------------------ manifest
+out="$(python3 - "$root" 2>&1 <<'PY'
+import json, sys
+m = json.load(open(sys.argv[1] + "/rasa.json"))
+if not any(f.get("from") == "content/crew/" and f.get("to") == ".claude/crew/"
+           and f.get("policy") == "directory-mirror" for f in m["element"]["files"]):
+    raise SystemExit("content/crew/ is not mirrored to .claude/crew/")
+req = [e for e in m["requires"]["elements"] if e["name"] == "rasa.core"]
+if not req or req[0].get("version") != ">=0.4.0":
+    raise SystemExit("requires.elements has no rasa.core >=0.4.0")
+PY
+)"
+if [ $? -eq 0 ]; then ok manifest; else bad manifest "$out"; fi
+
+# -------------------------------------------------------------- init-no-core
+t1="$tmp/no-core"; mkdir -p "$t1"; git -C "$t1" init -q
+log="$(bash "$root/bin/init" "$t1" 2>&1)"; rc=$?
+if [ $rc -eq 0 ] && printf '%s\n' "$log" | grep -q "NOT runnable — rasa.core is missing" \
+   && [ -f "$t1/.rasa/flows/domain-code/ship-task/FLOW.md" ] && [ -f "$t1/.claude/crew/leads/code.md" ]; then
+  ok init-no-core
+else
+  bad init-no-core "exit $rc; warning, flow or crew card missing"
+fi
+
+# ------------------------------------------------------------- init-bad-core
+t2="$tmp/bad-core"; mkdir -p "$t2"; git -C "$t2" init -q
+log="$(bash "$root/bin/init" --with-core "$tmp" "$t2" 2>&1)"; rc=$?
+if [ $rc -eq 2 ] && printf '%s\n' "$log" | grep -q "is not a rasa.core checkout" \
+   && [ ! -e "$t2/.claude" ]; then
+  ok init-bad-core
+else
+  bad init-bad-core "exit $rc (want 2, nothing written)"
+fi
+
+# ------------------------------------------------------------------ core-e2e
+if [ -z "${RASA_CORE_DIR:-}" ]; then
+  skp core-e2e "RASA_CORE_DIR not set (point it at a rasa.core checkout)"
+else
+  t3="$tmp/e2e"; mkdir -p "$t3"; git -C "$t3" init -q
+  git -C "$t3" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
+  why=""
+  bash "$root/bin/init" --with-core "$RASA_CORE_DIR" "$t3" >"$tmp/e2e.log" 2>&1 || why="init failed"
+  r="$t3/.rasa/bin/rasa"
+  if [ -z "$why" ]; then
+    (cd "$t3" && "$r" check >"$tmp/check.log" 2>&1) || why="rasa check failed: $(tail -1 "$tmp/check.log")"
+  fi
+  if [ -z "$why" ]; then
+    (cd "$t3" && "$r" flow list) | grep -q "ship-task *11 steps" || why="ship-task is not 11 steps"
+  fi
+  if [ -z "$why" ]; then
+    run=ship-task-r1-test
+    (cd "$t3" && "$r" flow start ship-task r1-test >/dev/null 2>&1) || why="flow start failed"
+    (cd "$t3" && "$r" flow done $run audit --evidence x >/dev/null 2>&1); [ $? -eq 3 ] || why="${why:-audit before understand was not refused}"
+    (cd "$t3" && "$r" flow done $run understand >/dev/null 2>&1); [ $? -eq 3 ] || why="${why:-a step without evidence was not refused}"
+    for s in understand audit plan spec develop build test pr review; do
+      (cd "$t3" && "$r" flow done $run $s --evidence "test $s" >/dev/null 2>&1) || why="${why:-step $s refused}"
+    done
+    (cd "$t3" && "$r" flow done $run merge --evidence abc >/dev/null 2>&1); [ $? -eq 3 ] || why="${why:-merge without --approved-by was not refused}"
+    (cd "$t3" && "$r" flow done $run merge --evidence abc --approved-by tester >/dev/null 2>&1) || why="${why:-approved merge refused}"
+    (cd "$t3" && "$r" flow skip $run deploy --reason "test" 2>&1) | grep -q "complete" || why="${why:-run did not complete}"
+  fi
+  if [ -z "$why" ]; then ok core-e2e; else bad core-e2e "$why"; fi
+fi
+
+echo "test-flows: $pass passed, $fail failed, $skip skipped"
+[ $fail -eq 0 ]

@@ -20,6 +20,29 @@ a consumer, and an entry without it is invisible in that report.
 
 ## Unreleased
 
+- **Change (TASK-080): `ship-task` runs a galt crew's `software` flow end to
+  end.** The flow gains **understand** (restate, prior art, the person's
+  questions asked once) and **spec** (`/task` Expand, then start), so its
+  eleven steps hold galt's eight stages in galt's order, plus build and pr.
+  **Review** runs `/peer-review <n> --verdict-only` — a new mode that approves
+  and passes the task inside the PR but leaves the merge — and **merge** is a
+  person-approved step closed on the merge record (`--approved-by` the merger
+  `gh pr view --json mergedBy` names): the person merges, or `galt land` hands
+  the PR to the integrator. **Deploy** names `galt land … --deploy lower` beside
+  `/deploy`. New **`content/crew/` → `.claude/crew/`**, the folder galt reads
+  for an Element's cards: the `code` lead (one request = one task = one
+  `ship-task` run, each step's crew stage mapped) and `auditor`, `builder`,
+  `tester`, `reviewer` members that keep the role library's contracts and read
+  this Element's project map, `docs/wrangle/`, ledger and done-gate; in a
+  project with this Element installed they take precedence over the library's
+  cards, and a repo's own `.galt/crew/` still overrides them. **`rasa.core`
+  >=0.4.0 is now a required Element**; `bin/init --with-core <checkout>`
+  installs it first, and without it `bin/init` says the flows are not
+  runnable. New `bin/test-flows` (both CI jobs, against `rasa.core` v0.6.0):
+  7 cases, all failing against the previous `main`. Follow-ups: TASK-081
+  (`codify`/`sync`/`whoami` drift between core's and this Element's copies),
+  TASK-082 (mirror skills into `.agents/skills/`).
+
 **First flow: `ship-task`** (`content/flows/ship-task/FLOW.md` →
 `.rasa/flows/domain-code/`). audit → plan (`/task`) → develop → build → test
 → pr (`/open-pr`) → review (`/peer-review`, a person approves) → merge →

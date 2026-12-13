@@ -229,3 +229,4 @@ skill it deepens.
 new phases.)*
 
 - TASK-078 — wrangle: a template for every output, a platform and conventions profile, and a Ready phase that fills the project's setup files
+- TASK-080 — ship-task runs galt's software flow end to end: understand and spec steps, merges through the integrator, crew cards drive it, rasa.core is required

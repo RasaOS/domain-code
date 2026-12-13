@@ -41,6 +41,25 @@ vendored byte-identical (`vendored.json` pins every file's sha256, and
 In this domain `review/` is an open PR and `completed/` is a passed
 done-gate plus a merged PR. Every move is `.claude/bin/task <verb>`.
 
+## Flows and galt crews
+
+The development order — understand → audit → plan → spec → develop → build
+→ test → pr → review → merge → deploy — is the **`ship-task`** flow, the
+same stages in the same order as a galt crew's `software` flow. `rasa.core`
+(0.4.0+) runs it and enforces its gates: no step before its prerequisites,
+none without evidence, and no merge without a person (or the project's
+integrator) on the merge record.
+
+| installs to | what it is |
+|---|---|
+| `.rasa/flows/domain-code/ship-task/FLOW.md` | the flow; run with `/flow ship-task` |
+| `.claude/crew/leads/code.md` | the galt crew lead: one request = one task = one `ship-task` run |
+| `.claude/crew/members/{auditor,builder,tester,reviewer}.md` | galt's members, reading this Element's project map, ledger and done-gate |
+
+`rasa.core` is a required Element. Install it with this one:
+`bin/init --with-core <rasa.core checkout> <project>`. Without it the flow
+installs but nothing can run it, and `bin/init` says so.
+
 ## Updating an installed project
 
 Re-running this Element's `bin/init` is the update path: it is
